@@ -1,65 +1,52 @@
 # Bicycle Stabilisation
 
-A MATLAB control-engineering study that analyzes the **self-stability** of the linearized benchmark bicycle model (*Meijaard et al., 2007*) across forward velocity and designs a **PID steering controller** to stabilize the bicycle at an unstable low speed (`v = 2.0 m/s`).
+This project is a MATLAB control study of the linearized benchmark bicycle model (Meijaard et al., 2007). It checks how the natural stability of the bicycle changes with forward speed and then designs a PID steering controller to keep it stable at a slow, otherwise unstable speed (`v = 2.0 m/s`).
 
----
+## Contents
 
-## Project Contents
+- `bicylcle.m` - A single self-contained MATLAB script containing the state-space model, velocity sweep, PID tuning, classical stability plots, and closed-loop step simulation.
 
-| File | Description |
-| :--- | :--- |
-| `bicylcle.m` | Self-contained MATLAB script implementing the benchmark state-space model, velocity-sweep eigenvalue analysis, PID synthesis, frequency/root-locus analysis, and closed-loop step simulation. |
+## Model Overview
 
----
+The script starts from the linearized second-order equations for lean angle `phi` and steering angle `delta`:
 
-## Mathematical Model
+```text
+M * q_ddot + v * C * q_dot + (g * K0 + v^2 * K2) * q = tau
+```
 
-The script uses the canonical linearized second-order equations of motion for the benchmark bicycle with lean angle $\phi$ and steering angle $\delta$:
+It rewrites this in first-order state-space form using the state vector `[phi, delta, phi_dot, delta_dot]`, steering torque as the input, and lean angle as the output.
 
-$$M \ddot{q} + v C \dot{q} + \left(g K_0 + v^2 K_2\right) q = \tau, \quad q = \begin{bmatrix}\phi \\ \delta\end{bmatrix}$$
+Benchmark constants used in the script:
 
-rewritten in first-order state-space form with state vector $x = [\phi,\; \delta,\; \dot{\phi},\; \dot{\delta}]^T$, steering-torque input $T_\delta$, and lean-angle output $y = \phi$:
+- Gravity: `g = 9.81 m/s^2`
+- Mass matrix `M`: `[80.81722, 2.31941; 2.31941, 0.29710]`
+- Velocity matrix `C`: `[0, 33.86641; -0.85038, 2.86851]`
+- Gravity stiffness matrix `K0`: `[-80.95, -2.59952; -2.59952, -0.80329]`
+- Velocity-squared stiffness matrix `K2`: `[0, 76.59734; 0, 2.65432]`
 
-$$A(v) = \begin{bmatrix} 0_{2\times 2} & I_2 \\ -M^{-1}(g K_0 + v^2 K_2) & -M^{-1}(v C) \end{bmatrix}, \quad B = \begin{bmatrix} 0_{2\times 1} \\ M^{-1}\begin{bmatrix}0 \\ 1\end{bmatrix} \end{bmatrix}, \quad C_{\text{mat}} = \begin{bmatrix}1 & 0 & 0 & 0\end{bmatrix}$$
+## What the Script Does
 
-### Benchmark Matrices Used
-- **Gravitational acceleration:** `g = 9.81 m/s²`
-- **Mass matrix `M`:** `[80.81722, 2.31941; 2.31941, 0.29710]`
-- **Damping/velocity matrix `C`:** `[0, 33.86641; -0.85038, 2.86851]`
-- **Gravity stiffness matrix `K0`:** `[-80.95, -2.59952; -2.59952, -0.80329]`
-- **Velocity-squared stiffness matrix `K2`:** `[0, 76.59734; 0, 2.65432]`
-
----
-
-## Analysis Pipeline
-
-1. **Stability Sweep (`v = 0` to `10 m/s`, step `0.1 m/s`):** Computes the eigenvalues of `A(v)` and plots their real parts against velocity (`figure(1)`), highlighting the natural self-stability window (~`4.3 m/s` weave-stable to `6.0 m/s` capsize-unstable).
-2. **Low-Speed Plant (`v_design = 2.0 m/s`):** Builds `sys_ss` and converts it to the SISO transfer function `sys_tf` (steering torque → lean angle) in the unstable low-speed regime.
-3. **PID Controller Synthesis:** Tunes a PID compensator using `pidtune(sys_tf, 'PID')` and forms open-loop `L = C_pid * sys_tf` and unity-feedback closed-loop `T = feedback(L, 1)`.
-4. **Classical Stability Plots (`figure(2)`):** 2×2 dashboard showing:
-   - Open-loop Root Locus (`rlocus(sys_tf)`)
-   - Compensated Root Locus (`rlocus(L)`)
-   - Bode plot & stability margins (`margin(L)`)
-   - Nyquist plot (`nyquist(L)` zoomed to `[-2, 2] × [-2, 2]`)
-5. **Time-Domain Validation (`figure(3)`):** Closed-loop step response (`step(T)`) of lean angle (rad).
-
----
+1. Sweeps forward speed `v` from `0` to `10 m/s` in steps of `0.1 m/s`, computes eigenvalues of `A(v)`, and plots their real parts (`figure(1)`). This shows the natural self-stability window from roughly `4.3 m/s` to `6.0 m/s`.
+2. Builds the state-space system and SISO transfer function `sys_tf` at `v_design = 2.0 m/s`.
+3. Tunes a PID controller with `pidtune(sys_tf, 'PID')` and forms the open-loop system `L` and unity-feedback closed-loop system `T`.
+4. Draws a 2x2 plot window (`figure(2)`) with the open-loop root locus, compensated root locus, Bode plot with margins, and zoomed Nyquist plot (`[-2, 2]` on both axes).
+5. Plots the closed-loop step response of lean angle (`figure(3)`).
 
 ## Requirements
 
-- **MATLAB**
-- **Control System Toolbox** (`ss`, `tf`, `pidtune`, `feedback`, `rlocus`, `margin`, `nyquist`, `step`)
+- MATLAB
+- Control System Toolbox (`ss`, `tf`, `pidtune`, `feedback`, `rlocus`, `margin`, `nyquist`, `step`)
 
----
+## How to Run
 
-## Usage
-
-Run directly from MATLAB in this directory:
+Open MATLAB in this folder and run:
 
 ```matlab
 bicylcle
 ```
 
-The tuned PID gains and info summary are printed to the MATLAB Command Window, and three figures (`Eigenvalue Real Parts vs. Forward Velocity`, `Stability Analysis 2x2`, and `Closed-Loop Step Response`) are generated automatically.
+The tuned PID gains and tuning summary print in the Command Window, and the three figures open automatically.
 
-> **Note:** The script filename is spelled `bicylcle.m`. Keep that exact spelling when invoking it from MATLAB.
+## Note
+
+The script file is spelled `bicylcle.m`. Keep that exact spelling when running it from MATLAB.
